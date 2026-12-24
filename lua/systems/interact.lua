@@ -98,6 +98,12 @@ local function IsUsable( ent )
     return usable[ent] ~= nil or ent:GetNWBool( "MDF_Usable" )
 end
 
+-- Где камера игрока. EyePos() вне отрисовки отдаёт последний вид, а на карте с зеркальным полом
+-- (func_reflective_glass) это отражённая камера под полом: луч курсора уходит мимо всех поверхностей.
+local viewOrigin
+hook.Add( "RenderScene", "MDF_Interact_View", function( origin ) viewOrigin = origin end )
+local function ViewOrigin() return viewOrigin or LocalPlayer():EyePos() end
+
 --------------------------------------------------------------------------
 -- Поверхности
 --------------------------------------------------------------------------
@@ -248,7 +254,7 @@ local function MousePressed( code )
     end
 
     local aim = gui.ScreenToVector( gui.MouseX(), gui.MouseY() )
-    local s, _, a, b = PickSurface( LocalPlayer(), EyePos(), aim )
+    local s, _, a, b = PickSurface( LocalPlayer(), ViewOrigin(), aim )
     if not s then return end
 
     captured = s
@@ -442,12 +448,12 @@ hook.Add( "Think", "MDF_Interact", function()
 
     -- луч из позиции курсора; при зажатой кнопке следим только за "захваченной" поверхностью
     local aim = gui.ScreenToVector( gui.MouseX(), gui.MouseY() )
-    local s, dist, a, b = PickSurface( ply, EyePos(), aim, captured )
+    local s, dist, a, b = PickSurface( ply, ViewOrigin(), aim, captured )
 
     -- хотспот под курсором (пока тянем за поверхность - не трогаем); глубже поверхности не ищем
     local h
     if not captured then
-        h = ScanHotspots( ply, EyePos(), aim, s and dist )
+        h = ScanHotspots( ply, ViewOrigin(), aim, s and dist )
     end
 
     if h then SetHovered( nil ) end -- на хотспоте курсор поверхности не рисуем
